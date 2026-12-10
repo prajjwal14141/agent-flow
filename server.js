@@ -33,133 +33,100 @@ app.post("/run-dynamic-agent", async (req, res) => {
 
   try {
     console.log("--------------------------------");
-    console.log(`🚀 Received Workflow with ${nodes.length} nodes`);
+    console.log(` Received Workflow with ${nodes.length} nodes`);
 
-    if (!edges || edges.length === 0) {
-      throw new Error("No connections found! Please draw lines between your nodes.");
-    }
-
-    const inputNode = nodes.find((n) => n.type === "input");
-    if (!inputNode) {
-      throw new Error("Input node is missing from the canvas.");
-    }
-
-    const outputNode = nodes.find((n) => n.type === "output");
-    if (!outputNode) {
-      throw new Error("Final Output node is missing from the canvas.");
-    }
-
-    const isOutputConnected = edges.some((e) => e.target === outputNode.id);
-    if (!isOutputConnected) {
-      throw new Error("Your Final Output node is not connected to anything!");
-    }
-
-    const getParentIds = (targetId) =>
-      edges.filter((e) => e.target === targetId).map((e) => e.source);
-
-    const getNodeLabel = (node) => {
-      if (node.type === "input") return node.data?.label || "Source Data";
-      if (node.type === "aiNode") return node.data?.prompt?.trim() || node.id;
-      return node.id;
-    };
-
+   // A. Initialize the Graph State with a REDUCER
     const workflow = new StateGraph({
       channels: {
-        outputs: {
-          value: (currentState, newUpdate) => ({
-            ...currentState,
-            ...newUpdate,
-          }),
-          default: () => ({}),
-        },
-      },
+        data: {
+          // The reducer tells LangGraph how to combine parallel outputs
+          value: (currentState, newUpdate) => {
+            return currentState.concat(newUpdate);
+          },
+          default: () => [], // Start with an empty array
+        }
+      }
     });
-
+    // B. Create the Node Functions dynamically
     nodes.forEach((node) => {
       const nodeId = node.id;
       const nodeType = node.type;
+      
+      // LOGIC: Check what kind of node this is
+      if (nodeType === 'aiNode') {
+        const userPrompt = node.data.prompt; 
+        
+        workflow.addNode(nodeId, async (state) => {
+            console.log(`🤖 Executing Node ${nodeId}...`);
+            
+            const inputData = state.data.join("\n---\n"); 
+            
+            const msg = `
+              SYSTEM INSTRUCTION: ${userPrompt}
+              
+              INPUT DATA TO PROCESS:
+              "${inputData}"
+            `;
 
-      if (nodeType === "input") {
+            const result = await model.invoke(msg);
+            
+            return { data: [result.content] }; 
+        });
+
+      } else if (nodeType === 'input') {
         workflow.addNode(nodeId, async () => {
-          console.log(`▶️ START (${nodeId}): Injecting User Input`);
-          return {
-            outputs: {
-              [nodeId]: initialInput || "",
-            },
-          };
+          console.log("▶️ START: Injecting User Input");
+          return { data: [initialInput] }; // 🔴 Wrap in brackets!
         });
-      } else if (nodeType === "aiNode") {
-        const userPrompt = node.data?.prompt || "";
 
-        workflow.addNode(nodeId, async (state) => {
-          console.log(`🤖 Executing Node ${nodeId}...`);
-          const parentIds = getParentIds(nodeId);
-
-          const branchInput = parentIds
-            .map((parentId) => state.outputs?.[parentId])
-            .filter(Boolean)
-            .join("\n\n---\n\n");
-
-          const msg = `
-            SYSTEM INSTRUCTION: ${userPrompt}
-
-            INPUT DATA TO PROCESS:
-            "${branchInput}"
-          `;
-
-          const result = await model.invoke(msg);
-
-          return {
-            outputs: {
-              [nodeId]: result.content,
-            },
-          };
-        });
       } else {
+        // --- TYPE 3: PASSTHROUGH (Output Node) ---
         workflow.addNode(nodeId, async (state) => {
-          const parentIds = getParentIds(nodeId);
-          const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-
-          const sections = parentIds
-            .map((parentId) => {
-              const text = state.outputs?.[parentId];
-              if (!text) return null;
-              const parentNode = nodeMap.get(parentId);
-              const label = parentNode ? getNodeLabel(parentNode) : parentId;
-              return `### ${label}\n${text}`;
-            })
-            .filter(Boolean);
-
-          return {
-            outputs: {
-              [nodeId]: sections.join("\n\n====================\n\n"),
-            },
-          };
+           return { data: state.data };
         });
       }
     });
 
+    // C. Connect the Edges
     edges.forEach((edge) => {
       workflow.addEdge(edge.source, edge.target);
     });
 
-    workflow.addEdge(START, inputNode.id);
+   // D. Connect Start & End
+    workflow.addEdge(START, "1");
+
+    // SAFETY CHECK 1: Did they draw any lines at all?
+    if (!edges || edges.length === 0) {
+      throw new Error("No connections found! Please draw lines between your nodes.");
+    }
+
+    // SAFETY CHECK 2: Find the actual Output node safely
+    const outputNode = nodes.find(n => n.type === 'output');
+    if (!outputNode) {
+      throw new Error("Final Output node is missing from the canvas.");
+    }
+
+    // Check if the output node is actually connected to the flow
+    const isOutputConnected = edges.some(e => e.target === outputNode.id);
+    if (!isOutputConnected) {
+      throw new Error("Your Final Output node is not connected to anything!");
+    }
+
+    // Safely connect the output node to the graph's END
     workflow.addEdge(outputNode.id, END);
 
-    const compiledGraph = workflow.compile();
-    const finalState = await compiledGraph.invoke({ outputs: {} });
+    // E. Compile & Run
+    const app = workflow.compile();
+    const result = await app.invoke({ data: null }); // Start with empty state
 
     console.log("✅ Workflow Finished!");
-    res.json({
-      success: true,
-      finalOutput: finalState.outputs?.[outputNode.id] || "",
-    });
+    res.json({ success: true, finalOutput: result.data[result.data.length - 1] });
+
   } catch (error) {
     console.error("❌ Error:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
-
 app.post('/upload', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
