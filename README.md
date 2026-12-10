@@ -39,7 +39,7 @@ Code snippet: GROQ_API_KEY=your_api_key
 
 ### 4. Run the App
 
-##### Start Backend (from /agent)
+##### Start Backend (from /Agentflow)
 node server.js
 ##### Start Frontend (from /frontend)
 npm run dev
