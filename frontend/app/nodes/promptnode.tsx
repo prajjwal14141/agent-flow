@@ -13,10 +13,10 @@ function PromptNode({ id, data, isConnectable }: any) {
             <span className="text-[10px] font-medium tracking-widest text-white/70 uppercase">AI Agent</span>
         </div>
         
-        
+        {/* 🔴 UPDATED DELETE BUTTON */}
         <button 
             onClick={(e) => {
-                e.stopPropagation(); 
+                e.stopPropagation(); // <--- THIS IS THE MAGIC FIX
                 if (data.onDelete) data.onDelete(id);
             }}
             className="text-white/30 hover:text-red-400 hover:bg-red-400/10 p-1.5 rounded-md transition-all nodrag"

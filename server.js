@@ -33,7 +33,7 @@ app.post("/run-dynamic-agent", async (req, res) => {
 
   try {
     console.log("--------------------------------");
-    console.log(` Received Workflow with ${nodes.length} nodes`);
+    console.log(`🚀 Received Workflow with ${nodes.length} nodes`);
 
    // A. Initialize the Graph State with a REDUCER
     const workflow = new StateGraph({
@@ -57,7 +57,7 @@ app.post("/run-dynamic-agent", async (req, res) => {
         const userPrompt = node.data.prompt; 
         
         workflow.addNode(nodeId, async (state) => {
-            console.log(`Executing Node ${nodeId}...`);
+            console.log(`🤖 Executing Node ${nodeId}...`);
             
             const inputData = state.data.join("\n---\n"); 
             
@@ -76,7 +76,7 @@ app.post("/run-dynamic-agent", async (req, res) => {
       } else if (nodeType === 'input') {
         workflow.addNode(nodeId, async () => {
           console.log("▶️ START: Injecting User Input");
-          return { data: [initialInput] }; 
+          return { data: [initialInput] }; // 🔴 Wrap in brackets!
         });
 
       } else {
@@ -119,7 +119,7 @@ app.post("/run-dynamic-agent", async (req, res) => {
     const app = workflow.compile();
     const result = await app.invoke({ data: null }); // Start with empty state
 
-    console.log("Workflow Finished!");
+    console.log("✅ Workflow Finished!");
     res.json({ success: true, finalOutput: result.data[result.data.length - 1] });
 
   } catch (error) {
@@ -155,6 +155,7 @@ app.post('/upload', upload.single('file'), async (req, res) => {
       extractedText = fs.readFileSync(filePath, 'utf8');
     }
 
+    // 🔥 CLEANUP: Delete the file from /uploads after parsing
     fs.unlinkSync(filePath);
 
     res.json({ success: true, text: extractedText });
@@ -165,5 +166,5 @@ app.post('/upload', upload.single('file'), async (req, res) => {
 });
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+  console.log(`✅ Server is running on http://localhost:${PORT}`);
 });
