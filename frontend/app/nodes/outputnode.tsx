@@ -1,3 +1,4 @@
+
 import React, { memo, useMemo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { Copy, Sparkles } from 'lucide-react';
@@ -129,7 +130,10 @@ function MarkdownOutput({ content }: { content: string }) {
     tableRows = [];
   };
 
-  blocks.forEach((rawLine, index) => {
+  // FIX: Use a regular for...of loop instead of forEach.
+  // TypeScript can now correctly track codeLines assignments.
+
+  for (const [index, rawLine] of blocks.entries()) {
     const line = rawLine.trim();
 
     if (line.startsWith('```')) {
@@ -137,7 +141,7 @@ function MarkdownOutput({ content }: { content: string }) {
       flushList();
       flushTable();
 
-      if (codeLines) {
+      if (codeLines !== null) {
         elements.push(
           <pre key={`code-${elements.length}`}>
             <code>{codeLines.join('\n')}</code>
@@ -148,19 +152,19 @@ function MarkdownOutput({ content }: { content: string }) {
         codeLines = [];
       }
 
-      return;
+      continue;
     }
 
-    if (codeLines) {
+    if (codeLines !== null) {
       codeLines.push(rawLine);
-      return;
+      continue;
     }
 
     if (line.startsWith('|') && line.endsWith('|')) {
       flushParagraph();
       flushList();
       tableRows.push(line.slice(1, -1).split('|'));
-      return;
+      continue;
     }
 
     if (tableRows.length) flushTable();
@@ -168,7 +172,7 @@ function MarkdownOutput({ content }: { content: string }) {
     if (!line) {
       flushParagraph();
       flushList();
-      return;
+      continue;
     }
 
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
@@ -186,14 +190,14 @@ function MarkdownOutput({ content }: { content: string }) {
       else
         elements.push(<h4 key={`h-${index}`}>{text}</h4>);
 
-      return;
+      continue;
     }
 
     if (/^[-*_]{3,}$/.test(line)) {
       flushParagraph();
       flushList();
       elements.push(<hr key={`hr-${index}`} />);
-      return;
+      continue;
     }
 
     const unordered = line.match(/^[-*+]\s+(.+)$/);
@@ -208,18 +212,18 @@ function MarkdownOutput({ content }: { content: string }) {
 
       listType = nextType;
       listItems.push((unordered || ordered)![1]);
-      return;
+      continue;
     }
 
     flushList();
     paragraph.push(rawLine);
-  });
+  }
 
   flushParagraph();
   flushList();
   flushTable();
 
-  if (codeLines) {
+  if (codeLines !== null) {
     elements.push(
       <pre key={`code-${elements.length}`}>
         <code>{codeLines.join('\n')}</code>
