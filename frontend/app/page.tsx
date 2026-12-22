@@ -18,61 +18,47 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 
 import PromptNode from './nodes/promptnode';
+import OutputNode from './nodes/outputnode';
 import ControlPanel from './components/ControlPanel';
 import Sidebar from './components/sidebar'; 
 
-const nodeTypes = { aiNode: PromptNode };
+const nodeTypes = { aiNode: PromptNode, output: OutputNode };
 
 const initialNodes: Node[] = [
-  { 
-    id: '1', 
-    type: 'input', 
-    data: { label: '✨ Source Data' }, 
-    position: { x: 400, y: 50 }, 
-    style: { 
-      background: 'rgba(9, 9, 11, 0.8)', 
-      color: '#e4e4e7',      
-      border: '1px solid rgba(255, 255, 255, 0.1)', 
-      borderRadius: '24px',  
-      padding: '12px 24px', 
+  {
+    id: '1',
+    type: 'input',
+    data: { label: '✨ Source Data' },
+    position: { x: 420, y: 40 },
+    style: {
+      background: '#ffffff',
+      color: '#24324a',
+      border: '1px solid #dbe3ef',
+      borderRadius: '16px',
+      padding: '12px 24px',
       width: 'auto',
-      fontSize: '12px',
-      fontWeight: '600',
-      letterSpacing: '0.5px',
-      backdropFilter: 'blur(10px)',
-      boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.5)'
-    } 
+      fontSize: '13px',
+      fontWeight: '700',
+      boxShadow: '0 8px 24px rgba(31, 48, 78, 0.08)',
+    },
   },
-  { 
-    id: '3', 
-    type: 'output', 
-    data: { label: '' }, // Start empty to hide the overlay initially
-    position: { x: 400, y: 450 }, 
-    style: { 
-      background: 'rgba(9, 9, 11, 0.8)', 
-      color: '#a855f7',      
-      border: '1px solid rgba(168, 85, 247, 0.3)', 
-      borderRadius: '24px', 
-      padding: '12px 24px', 
-      width: 'auto',
-      fontSize: '12px',
-      fontWeight: '600',
-      letterSpacing: '0.5px',
-      backdropFilter: 'blur(10px)',
-      boxShadow: '0 0 20px rgba(168, 85, 247, 0.15)',
-      whiteSpace: 'pre-wrap', 
-      textAlign: 'left'
-    } 
+  {
+    id: '3',
+    type: 'output',
+    data: { label: '' },
+    position: { x: 420, y: 560 },
+    style: { background: 'transparent', border: 'none', padding: 0, width: 560, boxShadow: 'none' },
   },
 ];
 
 const initialEdges: Edge[] = [];
 
 export default function Home() {
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002";
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
+  const [pendingEdgeId, setPendingEdgeId] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(false);
   const [userContext, setUserContext] = useState("SpaceX plans to launch 50 rockets this year.");
@@ -81,6 +67,15 @@ export default function Home() {
   const onNodesChange = useCallback((changes: NodeChange[]) => setNodes((nds) => applyNodeChanges(changes, nds)), []);
   const onEdgesChange = useCallback((changes: EdgeChange[]) => setEdges((eds) => applyEdgeChanges(changes, eds)), []);
   const onConnect = useCallback((params: Connection) => setEdges((eds) => addEdge(params, eds)), []);
+  const onEdgeClick = useCallback((_event: React.MouseEvent, edge: Edge) => {
+    // First click selects/highlights the edge; clicking that same edge again deletes it.
+    if (pendingEdgeId === edge.id) {
+      setEdges((current) => current.filter((item) => item.id !== edge.id));
+      setPendingEdgeId(null);
+      return;
+    }
+    setPendingEdgeId(edge.id);
+  }, [pendingEdgeId]);
 
   const onPromptChange = useCallback((nodeId: string, newPrompt: string) => {
     setNodes((nds) => nds.map((node) => node.id === nodeId ? { ...node, data: { ...node.data, prompt: newPrompt } } : node));
@@ -169,6 +164,7 @@ const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   const runAgent = async () => {
+    setNodes((nds) => nds.map((node) => node.type === 'output' ? { ...node, data: { ...node.data, label: '' } } : node));
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/run-dynamic-agent`, {
@@ -188,18 +184,18 @@ const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   return (
-    <div className="h-screen w-full bg-[#050505] flex overflow-hidden relative text-white">
+    <div className="h-screen w-full bg-[#fff7fb] flex overflow-hidden relative text-[#70445f]">
       
       {/* TOGGLE BUTTON */}
       <button 
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-[100] p-2 bg-[#09090b] border border-white/10 rounded-full hover:bg-white/5 transition-all shadow-xl"
+        className="absolute left-4 top-1/2 -translate-y-1/2 z-[100] p-2 bg-white border border-slate-200 text-slate-600 rounded-full hover:bg-slate-50 transition-all shadow-lg"
       >
         {isSidebarOpen ? "⇠" : "⇢"} 
       </button>
 
       {/* SLIDING SIDEBAR */}
-      <div className={`transition-all duration-300 ease-in-out h-full border-r border-white/5 bg-[#050505] z-50 ${isSidebarOpen ? 'w-64' : 'w-0'} overflow-hidden`}>
+      <div className={`transition-all duration-300 ease-in-out h-full border-r border-[#f3dce9] bg-[#fff0f7] z-50 ${isSidebarOpen ? 'w-64' : 'w-0'} overflow-hidden`}>
         <div className="w-64">
           <Sidebar />
         </div>
@@ -209,7 +205,7 @@ const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
       <div className="flex-1 h-full relative overflow-hidden" ref={reactFlowWrapper}>
         
         {/* Ambient AI Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-purple-600/10 rounded-full blur-[150px] pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-300/20 rounded-full blur-[150px] pointer-events-none" />
 
         {/* Floating Control Panel */}
         <ControlPanel 
@@ -221,26 +217,6 @@ const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
           onFileUpload={handleFileUpload}
         />
         
-        {/* RESULT OVERLAY (Appears when output is generated) */}
-        {nodes.find(n => n.type === 'output')?.data.label && (
-          <div className="absolute bottom-10 right-10 z-[60] w-[450px] max-h-[70vh] bg-[#09090b]/90 border border-purple-500/30 backdrop-blur-2xl rounded-3xl shadow-[0_0_50px_rgba(168,85,247,0.15)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5">
-            <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/5">
-              <h3 className="text-[10px] font-bold uppercase tracking-widest text-purple-400">Final Generation</h3>
-              <button 
-                onClick={() => navigator.clipboard.writeText(nodes.find(n => n.type === 'output')?.data.label)}
-                className="px-3 py-1.5 bg-purple-500 hover:bg-purple-600 text-white text-[10px] font-bold rounded-full transition-all active:scale-95"
-              >
-                COPY PACKET
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto custom-scrollbar select-text cursor-auto text-sm leading-relaxed text-white/90">
-              <div className="whitespace-pre-wrap">
-                {nodes.find(n => n.type === 'output')?.data.label}
-              </div>
-            </div>
-          </div>
-        )}
-
         <ReactFlowProvider>
           <ReactFlow 
             nodes={nodes} 
@@ -249,22 +225,25 @@ const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
             onNodesChange={onNodesChange} 
             onEdgesChange={onEdgesChange} 
             onConnect={onConnect} 
+            onEdgeClick={onEdgeClick} 
+            onPaneClick={() => setPendingEdgeId(null)}
+            deleteKeyCode={['Backspace', 'Delete']} 
             onInit={setReactFlowInstance}
             onDrop={onDrop}
             onDragOver={onDragOver}
             fitView
             proOptions={{ hideAttribution: true }}
           >
-            <Background variant={BackgroundVariant.Lines} color="#ffffff" gap={40} lineWidth={1} style={{ opacity: 0.03 }} />
-            <Controls className="bg-[#09090b] border border-white/10 fill-white/50 rounded-lg shadow-2xl" />
+            <Background variant={BackgroundVariant.Dots} color="#e8b8d2" gap={24} size={1.2}/>
+            <Controls className="bg-white border border-slate-200 fill-slate-600 rounded-xl shadow-lg" />
             <MiniMap 
-              className="bg-[#09090b] border border-white/10 rounded-xl shadow-2xl" 
+              className="bg-white border border-slate-200 rounded-xl shadow-lg" 
               nodeColor={(node) => {
                 if (node.type === 'input') return '#22c55e';
                 if (node.type === 'output') return '#a855f7';
                 return '#6366f1';
               }} 
-              maskColor="rgba(5, 5, 5, 0.8)" 
+              maskColor="rgba(226, 232, 240, 0.65)" 
             />
           </ReactFlow>
         </ReactFlowProvider>

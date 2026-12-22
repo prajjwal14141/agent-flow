@@ -14,7 +14,7 @@ app.use(express.json({ limit: '500mb' }));
 app.use(express.urlencoded({ limit: '500mb', extended: true }));
 
 app.use(cors({
-  origin: ["https://agent-flow-mu.vercel.app", "http://localhost:3000"], 
+  origin: ["https://agent-flow-mu.vercel.app", "http://localhost:3003"], 
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,

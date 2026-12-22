@@ -3,91 +3,402 @@
 @tailwind utilities;
 
 :root {
-  --background: #283d6c; /* Slate 900 */
-  --foreground: #f8fafc; /* Slate 50 */
+  --background: #f3f6fb;
+  --foreground: #1e293b;
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-}
+html, body { min-height: 100%; }
+body { background: var(--background); color: var(--foreground); }
 
-@layer components {
-  /* 1. The Floating Glass Panel */
-  .glass-panel {
-    /* Using standard rgba to prevent compiler errors */
-    background-color: rgba(15, 23, 44, 0.85); 
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(51, 65, 85, 0.5); 
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-  }
-
-  /* 2. The Custom AI Node Card */
-  .node-card {
-    @apply bg-slate-800 rounded-xl transition-all duration-200 min-w-[320px] overflow-hidden;
-    border: 1px solid #475569; /* Slate 600 */
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
-  }
-  
-  .node-card:hover {
-    border-color: #6366f1; /* Indigo 500 */
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.25);
-  }
-
-  .node-header {
-    background-color: rgba(15, 23, 42, 0.6);
-    @apply p-3 border-b border-slate-700 flex items-center gap-2 text-xs font-bold tracking-wider text-indigo-400 uppercase;
-  }
-
-  .node-body {
-    @apply p-4 bg-slate-800;
-  }
-
-  .node-input {
-    @apply w-full h-24 bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none transition-all;
-  }
-
-  /* 3. The Buttons */
-  .btn-primary {
-    @apply bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95;
-  }
-
-  .btn-secondary {
-    @apply bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-600 px-5 py-3 rounded-lg font-medium flex items-center justify-center gap-2 transition-all;
-  }
-}
-
-/* React Flow Override for Dark Mode */
 .react-flow__edge-path {
-  stroke: #6366f1 !important;
-  stroke-width: 2 !important;
-  transition: all 0.2s ease;
+  stroke: #7185b7 !important;
+  stroke-width: 2.2 !important;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease;
+}
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #5269a5 !important;
+  stroke-width: 3 !important;
 }
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #ef4444 !important; /* Bright Red */
-  stroke-width: 4 !important; /* Make it thicker so it's obvious */
-  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.5));
+  stroke: #e05a67 !important;
+  stroke-width: 3.2 !important;
+  filter: drop-shadow(0 0 5px rgba(224, 90, 103, .22));
 }
 .react-flow__handle {
   width: 10px !important;
   height: 10px !important;
-  background: #6366f1 !important;
-  border: 2px solid #0f172a !important;
+  background: #647fbd !important;
+  border: 2px solid #fff !important;
   border-radius: 50%;
 }
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+.react-flow__controls button {
+  background: #fff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  fill: #475569 !important;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(168, 85, 247, 0.2);
-  border-radius: 10px;
+.react-flow__controls button:hover { background: #f1f5f9 !important; }
+.react-flow__minimap { background: #fff !important; }
+
+.prompt-node {
+  min-width: 320px;
+  overflow: hidden;
+  border: 1px solid #dbe3ef;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(31, 48, 78, 0.09);
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 85, 247, 0.5);
+.prompt-node:hover { border-color: #aabbe0; box-shadow: 0 14px 34px rgba(31, 48, 78, .13); }
+.prompt-node-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 15px; border-bottom: 1px solid #edf1f7; background: #fbfcfe;
+}
+.prompt-node-body { padding: 15px; }
+.prompt-node textarea {
+  display: block; width: 100%; height: 100px; resize: vertical;
+  border: 1px solid #e1e7f0; border-radius: 11px; padding: 11px;
+  background: #f8faff; color: #24324a; font-size: 13px; line-height: 1.5;
+  outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.prompt-node textarea:focus { border-color: #8299cf; box-shadow: 0 0 0 3px rgba(100, 127, 189, .12); }
+
+.output-node {
+  width: 560px; max-width: min(560px, 70vw); overflow: hidden;
+  border: 1px solid #d5deed; border-radius: 18px; background: #fff;
+  box-shadow: 0 18px 45px rgba(31, 48, 78, .13); color: #26344c;
+}
+.output-node-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 17px; border-bottom: 1px solid #e8edf5; background: #f8faff;
+}
+.output-node-title { display: flex; align-items: center; gap: 8px; color: #536b9e; font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.output-copy {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px;
+  border: 1px solid #dce4f2; border-radius: 9px; background: #fff;
+  color: #536b9e; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.output-copy:hover { background: #eef3fc; }
+.output-copy:disabled { opacity: .45; cursor: not-allowed; }
+.output-node-content { max-height: 430px; overflow: auto; padding: 19px 21px; user-select: text; cursor: text; }
+.output-markdown { color: #334155; font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.output-markdown h2, .output-markdown h3, .output-markdown h4 { color: #1e293b; font-weight: 750; line-height: 1.35; margin: 18px 0 8px; }
+.output-markdown h2 { font-size: 19px; }
+.output-markdown h3 { font-size: 16px; }
+.output-markdown h4 { font-size: 14px; }
+.output-markdown p { margin: 8px 0 12px; }
+.output-markdown ul, .output-markdown ol { margin: 8px 0 14px; padding-left: 23px; }
+.output-markdown ul { list-style: disc; }
+.output-markdown ol { list-style: decimal; }
+.output-markdown li { margin: 4px 0; padding-left: 3px; }
+.output-markdown strong { color: #1e293b; font-weight: 750; }
+.output-markdown hr { border: 0; border-top: 1px solid #e5eaf2; margin: 16px 0; }
+.output-inline-code, .output-markdown pre { border-radius: 7px; background: #f1f5fb; color: #334d7e; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.output-inline-code { padding: 2px 5px; font-size: .92em; }
+.output-markdown pre { overflow-x: auto; padding: 12px; margin: 12px 0; white-space: pre-wrap; }
+.output-table-wrap { width: 100%; overflow-x: auto; margin: 12px 0 16px; }
+.output-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.output-table th { background: #f1f5fb; color: #334d7e; font-weight: 750; }
+.output-table th, .output-table td { border: 1px solid #e1e7f0; padding: 8px 10px; vertical-align: top; }
+.output-empty { margin: 0; color: #94a3b8; font-size: 12px; font-style: italic; }
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+
+
+/* =================================
+   AGENTFLOW - BLUSH PINK THEME
+================================= */
+
+:root {
+  --background: #fff8fc;
+  --foreground: #70445f;
+  --pink: #eba6c8;
+  --pink-dark: #d96b9b;
+  --lavender: #c49ae8;
+  --plum: #874565;
+  --border: #efd5e3;
 }
 
-/* Ensure the output node is selectable */
-.react-flow__node-output {
-  user-select: text !important;
-  cursor: auto !important;
+/* Canvas */
+body {
+  background: #fff8fc;
+  color: #70445f;
+}
+
+.react-flow__background {
+  background-color: #fff8fc;
+}
+
+.react-flow__edge-path {
+  stroke: #d96b9b !important;
+  stroke-width: 2.2px !important;
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #a979b9 !important;
+  stroke-width: 3px !important;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #874565 !important;
+  stroke-width: 3px !important;
+}
+
+/* Sidebar */
+.sidebar {
+  background: #f8d7e8;
+  border-color: #eac3d8;
+}
+
+/* Agent cards */
+.agent-card {
+  background: #ffffff;
+  border: 1px solid #efd5e3;
+  color: #70445f;
+  border-radius: 13px;
+  box-shadow: 0 3px 10px rgba(135,69,101,.05);
+  transition: .2s ease;
+}
+
+.agent-card:hover {
+  background: #fff4f9;
+  border-color: #d96b9b;
+  transform: translateY(-2px);
+}
+
+/* Prompt nodes */
+.prompt-node {
+  background: #ffffff;
+  border: 1px solid #ebc9da;
+  color: #70445f;
+  box-shadow: 0 12px 28px rgba(135,69,101,.10);
+}
+
+.prompt-node-header {
+  background: linear-gradient(110deg,#fce5f0,#f0e3fa);
+  border-bottom: 1px solid #efd5e3;
+}
+
+/* Output node */
+.output-node {
+  background: #ffffff;
+  border: 1px solid #eac8db;
+  color: #70445f;
+  box-shadow: 0 16px 40px rgba(135,69,101,.12);
+}
+
+.output-node-header {
+  background: linear-gradient(
+    110deg,
+    #f8d7e8,
+    #ead9f7,
+    #fce4e8
+  );
+  border-bottom: 1px solid #efd5e3;
+}
+
+.output-node-title {
+  color: #874565;
+}
+
+.output-copy {
+  background: #d96b9b;
+  border: 1px solid #d96b9b;
+  color: white;
+}
+
+.output-copy:hover {
+  background: #c95788;
+}
+
+/* Markdown */
+.output-markdown {
+  color: #62485a;
+}
+
+.output-markdown h2,
+.output-markdown h3,
+.output-markdown h4 {
+  color: #874565;
+}
+
+.output-markdown strong {
+  color: #a34e78;
+}
+
+.output-inline-code,
+.output-markdown pre {
+  background: #f7edf7;
+  color: #874565;
+}
+
+.output-table th {
+  background: #f8d7e8;
+  color: #874565;
+}
+
+.output-table th,
+.output-table td {
+  border-color: #efd5e3;
+}
+
+/* Toolbar */
+.toolbar {
+  background: rgba(255,255,255,.94);
+  border: 1px solid #efd5e3;
+  box-shadow: 0 8px 28px rgba(135,69,101,.10);
+}
+
+.deploy-button {
+  background: linear-gradient(110deg,#d96b9b,#a979b9);
+  color: white;
+  border-radius: 12px;
+  box-shadow: 0 5px 16px rgba(217,107,155,.22);
+}
+
+.deploy-button:hover {
+  filter: brightness(.95);
+}
+
+/* React Flow controls */
+.react-flow__controls {
+  background: white !important;
+  border: 1px solid #efd5e3 !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: white !important;
+  fill: #874565 !important;
+  border-bottom-color: #efd5e3 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #fce5f0 !important;
+}
+
+.react-flow__minimap {
+  background: #fff4f9 !important;
+  border: 1px solid #eac8db !important;
+  border-radius: 14px !important;
+}
+
+/* =================================
+   SIDEBAR - ANIMATED ROSE GLOW
+================================= */
+
+.sidebar-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: linear-gradient(
+    145deg,
+    #f3c9dc 0%,
+    #f7d2e3 40%,
+    #edbfd5 75%,
+    #f5cde0 100%
+  );
+
+  background-size: 200% 200%;
+  animation: sidebarGradient 12s ease-in-out infinite;
+
+  border-right: 1px solid #e6b5cf;
+
+  box-shadow:
+    5px 0 25px rgba(190, 91, 143, 0.09);
+}
+
+/* Soft animated glow */
+.sidebar-shell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+
+  width: 260px;
+  height: 260px;
+
+  top: 15%;
+  left: -130px;
+
+  background: radial-gradient(
+    circle,
+    rgba(224, 105, 163, 0.25),
+    rgba(236, 165, 199, 0.08) 55%,
+    transparent 75%
+  );
+
+  filter: blur(20px);
+  animation: sidebarGlow 8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/* Subtle gradient movement */
+@keyframes sidebarGradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Slow floating glow */
+@keyframes sidebarGlow {
+  from {
+    transform: translate(0, 0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(100px, 90px);
+    opacity: 1;
+  }
+}
+
+/* Agent cards */
+.sidebar-shell .agent-card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(220, 153, 185, 0.35);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.sidebar-shell .agent-card:hover {
+  transform: translateX(4px);
+
+  border-color: #d96b9b;
+
+  box-shadow:
+    0 5px 18px rgba(190, 91, 143, 0.16);
+}
+
+/* Sidebar heading */
+.sidebar-shell h2,
+.sidebar-shell h3 {
+  color: #874565;
+}
+
+/* Instruction box */
+.sidebar-shell .sidebar-instruction {
+  background: linear-gradient(
+    120deg,
+    #f4c3da,
+    #eac5e9
+  );
+
+  border: 1px solid #ffffff;
+  color: #a5396d;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-shell,
+  .sidebar-shell::before {
+    animation: none;
+  }
 }
