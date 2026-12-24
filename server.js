@@ -1,3 +1,5 @@
+const { validateWorkflow, } = require("./src/engine/graph-validator");
+
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
@@ -14,7 +16,7 @@ app.use(express.json({ limit: '500mb' }));
 app.use(express.urlencoded({ limit: '500mb', extended: true }));
 
 app.use(cors({
-  origin: ["https://agent-flow-mu.vercel.app", "http://localhost:3003"], 
+  origin: ["https://agent-flow-mu.vercel.app", "http://localhost:3003"],
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
@@ -29,11 +31,30 @@ const model = new ChatGroq({
 
 // --- 2. DEFINE THE COMPILER ---
 app.post("/run-dynamic-agent", async (req, res) => {
-  const { nodes, edges, initialInput } = req.body;
-
   try {
+    const { nodes, edges, initialInput } = req.body || {};
+
+    const validation = validateWorkflow(nodes, edges);
+
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid workflow.",
+        details: validation.errors,
+      });
+    }
+
+    if (
+      typeof initialInput !== "string" ||
+      initialInput.length > 100000
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid initial input.",
+      });
+    }
     console.log("--------------------------------");
-    console.log(`🚀 Received Workflow with ${nodes.length} nodes`);
+    console.log(`Received Workflow with ${nodes.length} nodes`);
 
     if (!edges || edges.length === 0) {
       throw new Error("No connections found! Please draw lines between your nodes.");
@@ -92,12 +113,19 @@ app.post("/run-dynamic-agent", async (req, res) => {
         const userPrompt = node.data?.prompt || "";
 
         workflow.addNode(nodeId, async (state) => {
-          console.log(`🤖 Executing Node ${nodeId}...`);
+          console.log(` Executing Node ${nodeId}...`);
           const parentIds = getParentIds(nodeId);
 
           const branchInput = parentIds
-            .map((parentId) => state.outputs?.[parentId])
-            .filter(Boolean)
+            .map((parentId) => {
+              if (!Object.hasOwn(state.outputs ?? {}, parentId)) {
+                throw new Error(
+                  `Missing output from parent node: ${parentId}`
+                );
+              }
+
+              return state.outputs[parentId];
+            })
             .join("\n\n---\n\n");
 
           const msg = `
@@ -139,9 +167,29 @@ app.post("/run-dynamic-agent", async (req, res) => {
       }
     });
 
-    edges.forEach((edge) => {
-      workflow.addEdge(edge.source, edge.target);
-    });
+
+    // Group incoming edges by their destination node.
+    const incomingEdges = new Map();
+
+    for (const edge of edges) {
+      if (!incomingEdges.has(edge.target)) {
+        incomingEdges.set(edge.target, []);
+      }
+
+      incomingEdges.get(edge.target).push(edge.source);
+    }
+
+    // Build synchronization-aware graph edges.
+    for (const [target, parents] of incomingEdges) {
+      if (parents.length === 1) {
+        // Normal single-parent dependency.
+        workflow.addEdge(parents[0], target);
+      } else {
+        // Fan-in: wait for ALL parent nodes.
+        workflow.addEdge(parents, target);
+      }
+    }
+
 
     workflow.addEdge(START, inputNode.id);
     workflow.addEdge(outputNode.id, END);
@@ -155,7 +203,7 @@ app.post("/run-dynamic-agent", async (req, res) => {
       finalOutput: finalState.outputs?.[outputNode.id] || "",
     });
   } catch (error) {
-    console.error("❌ Error:", error);
+    console.error(" Error:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -170,25 +218,25 @@ app.post('/upload', upload.single('file'), async (req, res) => {
     const fileExtension = req.file.originalname.split('.').pop().toLowerCase();
     let extractedText = "";
 
-   // 1. Handle PDF
+    // 1. Handle PDF
     if (fileExtension === 'pdf') {
       const dataBuffer = fs.readFileSync(filePath);
-      
+
       // The fork works perfectly as a normal function
-      const data = await pdf(dataBuffer); 
+      const data = await pdf(dataBuffer);
       extractedText = data.text;
     }
     // 2. Handle DOCX
     else if (fileExtension === 'docx') {
       const result = await mammoth.extractRawText({ path: filePath });
       extractedText = result.value;
-    } 
+    }
     // 3. Handle TXT
     else if (fileExtension === 'txt') {
       extractedText = fs.readFileSync(filePath, 'utf8');
     }
 
-    // 🔥 CLEANUP: Delete the file from /uploads after parsing
+    //CLEANUP: Delete the file from /uploads after parsing
     fs.unlinkSync(filePath);
 
     res.json({ success: true, text: extractedText });
