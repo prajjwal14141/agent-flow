@@ -148,15 +148,19 @@ app.post("/run-dynamic-agent", async (req, res) => {
           const parentIds = getParentIds(nodeId);
           const nodeMap = new Map(nodes.map((n) => [n.id, n]));
 
-          const sections = parentIds
-            .map((parentId) => {
-              const text = state.outputs?.[parentId];
-              if (!text) return null;
-              const parentNode = nodeMap.get(parentId);
-              const label = parentNode ? getNodeLabel(parentNode) : parentId;
-              return `### ${label}\n${text}`;
-            })
-            .filter(Boolean);
+          const sections = parentIds.map((parentId) => {
+            if (!Object.hasOwn(state.outputs ?? {}, parentId)) {
+              throw new Error(
+                `Missing output from parent node: ${parentId}`
+              );
+            }
+
+            const output = state.outputs[parentId];
+            const parentNode = nodeMap.get(parentId);
+            const label = parentNode ? getNodeLabel(parentNode) : parentId;
+
+            return `### ${label}\n${output}`;
+          });
 
           return {
             outputs: {
